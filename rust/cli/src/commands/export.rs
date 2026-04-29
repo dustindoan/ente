@@ -945,7 +945,7 @@ fn generate_export_path(
 }
 
 /// Decrypt a collection key using the master key
-fn decrypt_collection_key(
+pub fn decrypt_collection_key(
     encrypted_key: &str,
     nonce: &str,
     master_key: &[u8],
@@ -965,7 +965,7 @@ fn decrypt_collection_key(
 }
 
 /// Decrypt a shared collection key using public key cryptography (sealed box)
-fn decrypt_shared_collection_key(
+pub fn decrypt_shared_collection_key(
     encrypted_key: &str,
     public_key: &[u8],
     secret_key: &[u8],
@@ -1003,7 +1003,7 @@ fn decrypt_collection_name(
 }
 
 /// Decrypt a file key using the collection key
-fn decrypt_file_key(encrypted_key: &str, nonce: &str, collection_key: &[u8]) -> Result<Vec<u8>> {
+pub fn decrypt_file_key(encrypted_key: &str, nonce: &str, collection_key: &[u8]) -> Result<Vec<u8>> {
     use base64::engine::general_purpose::STANDARD as BASE64;
 
     let encrypted_bytes = BASE64.decode(encrypted_key)?;
@@ -1047,7 +1047,7 @@ fn sanitize_album_name(name: &str) -> String {
 }
 
 /// Decrypt file metadata
-fn decrypt_file_metadata(
+pub fn decrypt_file_metadata(
     file: &crate::api::models::File,
     file_key: &[u8],
 ) -> Result<Option<FileMetadata>> {

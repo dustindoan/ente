@@ -44,6 +44,9 @@ async fn run() -> Result<()> {
 
             commands::export::run_export(export_cmd.account, filter).await?;
         }
+        Commands::List(list_cmd) => {
+            commands::list::run_list(list_cmd.account).await?;
+        }
     }
 
     Ok(())
