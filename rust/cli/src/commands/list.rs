@@ -51,7 +51,12 @@ struct ListedFile {
 
 /// Run the list command, dumping decrypted file metadata as newline-delimited
 /// JSON on stdout. No file content is downloaded.
-pub async fn run_list(account_email: Option<String>) -> Result<()> {
+///
+/// `since`: optional Unix-microsecond floor for incremental sync. When set, only
+/// files with `updation_time > since` are returned. Both server fetch and
+/// per-file decryption are skipped for older files, making it cheap to poll for
+/// new uploads on a large library.
+pub async fn run_list(account_email: Option<String>, since: Option<i64>) -> Result<()> {
     crypto::init()?;
 
     let config_dir = crate::utils::get_cli_config_dir()?;
@@ -74,14 +79,14 @@ pub async fn run_list(account_email: Option<String>) -> Result<()> {
     }
 
     for account in accounts {
-        if let Err(e) = list_account(&storage, &account).await {
+        if let Err(e) = list_account(&storage, &account, since).await {
             eprintln!("Failed to list {}: {}", account.email, e);
         }
     }
     Ok(())
 }
 
-async fn list_account(storage: &Storage, account: &Account) -> Result<()> {
+async fn list_account(storage: &Storage, account: &Account, since: Option<i64>) -> Result<()> {
     let secrets = storage
         .accounts()
         .get_secrets(account.user_id, account.app)?
@@ -138,10 +143,13 @@ async fn list_account(storage: &Storage, account: &Account) -> Result<()> {
     );
 
     // Fetch files per album, paginated. Dedup by file.id since a file can
-    // appear in multiple albums and we want one record per file.
+    // appear in multiple albums and we want one record per file. When `since`
+    // is set, the diff API filters server-side: it only returns files whose
+    // updation_time is strictly greater than the cursor — a key efficiency for
+    // incremental sync against a large library.
     let mut files_by_id: HashMap<i64, crate::api::models::File> = HashMap::new();
     for collection_id in collection_keys.keys() {
-        let mut since_time: i64 = 0;
+        let mut since_time: i64 = since.unwrap_or(0);
         loop {
             let (files, has_more) = api
                 .get_collection_files(&account.email, *collection_id, since_time)
